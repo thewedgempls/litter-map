@@ -1,5 +1,3 @@
 frontend/node_modules/
-frontend/docs/*
-!frontend/docs/.nojekyll
-!frontend/docs/CNAME
+frontend/dist/
 backend/functions/node_modules/
