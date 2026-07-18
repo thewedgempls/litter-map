@@ -2,7 +2,7 @@ const js = require("@eslint/js");
 const globals = require("globals");
 
 module.exports = [
-  { ignores: ["docs/**", "node_modules/**"] },
+  { ignores: ["dist/**", "node_modules/**"] },
   {
     files: ["litter-map.js"],
     languageOptions: {
@@ -11,6 +11,8 @@ module.exports = [
         ...globals.browser,
         L: "readonly",
         firebase: "readonly",
+        db: "readonly",
+        initBackend: "readonly",
       },
     },
     rules: {
@@ -21,6 +23,23 @@ module.exports = [
         args: "after-used",
         ignoreRestSiblings: true,
       }],
+    },
+  },
+  {
+    files: ["backend/*.js"],
+    languageOptions: {
+      sourceType: "script",
+      globals: {
+        ...globals.browser,
+        firebase: "readonly",
+        CFG: "readonly",
+        uid: "readonly",
+        handleFirestoreSnapshot: "readonly",
+      },
+    },
+    rules: {
+      ...js.configs.recommended.rules,
+      "no-unused-vars": ["error", { vars: "local", args: "after-used", ignoreRestSiblings: true }],
     },
   },
   {

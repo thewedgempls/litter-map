@@ -15,6 +15,16 @@ Firebase project (`litter-map-69921`) providing Firestore storage and Cloud Func
 
 Active (uncleaned) reports have `cleanedAt == null`. A composite index on `(cleanedAt ASC, timestamp ASC)` supports snapshot queries that filter on this field.
 
+## Local development
+
+Run the Firebase emulators from `backend/` (requires `firebase-tools` installed globally):
+
+```bash
+npm run dev
+```
+
+This starts the Firestore emulator on port 8080, the Auth emulator on port 9099, and the emulator UI at `http://localhost:4000`. See `frontend/README.md` for how to connect the frontend to the emulators.
+
 ## Deploying
 
 ### Manual deploy

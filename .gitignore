@@ -1,5 +1,5 @@
 frontend/node_modules/
-frontend/docs/*
-!frontend/docs/.nojekyll
-!frontend/docs/CNAME
+frontend/dist/
+frontend/backend.js
 backend/functions/node_modules/
+backend/firestore-debug.log

@@ -1,0 +1,7 @@
+{
+  "name": "litter-map-backend",
+  "private": true,
+  "scripts": {
+    "dev": "firebase emulators:start --only auth,firestore"
+  }
+}
