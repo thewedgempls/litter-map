@@ -6,18 +6,52 @@ To keep it simple, there's no bundler or framework for this project. It's just a
 
 ## Running the app
 
-Open `index.html` directly in a browser. No need to build anything if you're just debugging.
+### Frontend only (localStorage, no backend)
+
+```bash
+npm install       # first time only
+npm run dev
+```
+
+Starts a server at `http://localhost:3000`. Reports are stored in localStorage — no backend needed.
+
+### With local Firebase emulators
+
+First start the emulators from `backend/` (requires `firebase-tools` installed globally):
+
+```bash
+cd ../backend && npm run dev
+```
+
+Then in a separate terminal:
+
+```bash
+npm run dev:emulator
+```
+
+Open `http://localhost:3000`. Reports write to the local Firestore emulator. The emulator UI is at `http://localhost:4000`.
+
+### Backend implementations
+
+The three backend implementations live in `backend/`:
+
+| File | Used by | Backend |
+|------|---------|---------|
+| `backend/demo.js` | `npm run dev` | localStorage |
+| `backend/emulator.js` | `npm run dev:emulator` | Firebase local emulators |
+| `backend/live.js` | `npm run build` | Production Firestore |
+
+`npm run dev` and `npm run dev:emulator` copy the chosen file to `backend.js` (gitignored), which the page loads. The build minifies `backend/live.js` directly into `dist/backend.js`.
 
 ## Building minified assets
 
 Minified files are written to `dist/` using Terser (JS), clean-css (CSS), and html-minifier-terser (HTML).
 
 ```bash
-npm install       # first time only
 npm run build
 ```
 
-Output: `dist/litter-map.js`, `dist/litter-map.css`, `dist/index.html`.
+Output: `dist/litter-map.js`, `dist/backend.js`, `dist/litter-map.css`, `dist/index.html`.
 
 ## Deployment
 

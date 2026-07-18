@@ -2,20 +2,6 @@
    the WEDGE Litter Tracker
    ══════════════════════════════════════════════════════════════════════ */
 
-// ── DEMO / FIREBASE TOGGLE ────────────────────────────────────────────────
-// Set DEMO_MODE = false and fill FIREBASE_CONFIG to connect to Firestore.
-// In demo mode the app works entirely from localStorage with no backend.
-const DEMO_MODE = true;
-
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyC5QZloHmVaB0wMSZyI8HZR5DaEuOFfWCs",
-  authDomain: "litter-map-69921.firebaseapp.com",
-  projectId: "litter-map-69921",
-  storageBucket: "litter-map-69921.firebasestorage.app",
-  messagingSenderId: "571285630878",
-  appId: "1:571285630878:web:ca8b0ad556ca70a936b08f"
-};
-
 // ── CONFIG ────────────────────────────────────────────────────────────────
 const CFG = {
   center:   [44.954472, -93.292365],
@@ -24,59 +10,6 @@ const CFG = {
   proximity: 5 * 0.9144,   // 5 yards in metres
   tickMs:   60_000,
 };
-
-// ── DATA LAYER ────────────────────────────────────────────────────────────
-// Report schema (in-memory): { id:string, latitude:number, longitude:number, timestamp:number (epoch ms), cleanedAt:number|null }
-// In live mode, timestamp and cleanedAt are stored as Firestore Timestamps and normalized to epoch ms on read.
-//
-// In demo mode all persistence uses localStorage.
-// In live mode (DEMO_MODE=false) all writes go to Firestore; getAll() returns
-// an in-memory cache kept fresh by an onSnapshot listener (see handleFirestoreSnapshot).
-// The doc id equals r.id, so markers/update/markCleaned all stay in sync.
-//
-// _fs is set during initMap() once Firebase is initialised (live mode only).
-let _fs = null;
-
-const db = (() => {
-  if (DEMO_MODE) {
-    const KEY='litter_v1';
-    const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch{return[];}};
-    const save=d=>localStorage.setItem(KEY,JSON.stringify(d));
-    return{
-      getAll:()=>load().filter(r=>!r.cleanedAt&&Date.now()-r.timestamp<CFG.maxAgeMs),
-      add:r=>{const rec={...r,cleanedAt:null,id:uid()};const d=load();d.push(rec);save(d);return rec;},
-      update:(id,p)=>{const d=load(),i=d.findIndex(r=>r.id===id);if(i>=0){Object.assign(d[i],p);save(d);return d[i];}return null;},
-      markCleaned:id=>{const d=load(),i=d.findIndex(r=>r.id===id);if(i>=0){d[i].cleanedAt=Date.now();save(d);}},
-      markCleanedMany:ids=>{const s=new Set(ids),d=load(),now=Date.now();d.forEach(r=>{if(s.has(r.id))r.cleanedAt=now;});save(d);},
-    };
-  }
-  // Live Firestore implementation — timestamps are stored as Firestore Timestamp objects
-  // and normalized to epoch ms by handleFirestoreSnapshot before entering _cache.
-  let _cache=[];
-  const col=()=>_fs.collection('reports');
-  const ts=ms=>firebase.firestore.Timestamp.fromMillis(ms);
-  return{
-    _setCache:data=>{_cache=data;},
-    getAll:()=>[..._cache],
-    add:({id:_,...data})=>col().add({
-      latitude:data.latitude,
-      longitude:data.longitude,
-      timestamp:ts(data.timestamp),
-      cleanedAt:null,
-    }),
-    update:(id,p)=>{
-      const patch={...p};
-      if(typeof patch.timestamp==='number')patch.timestamp=ts(patch.timestamp);
-      return col().doc(id).update(patch);
-    },
-    markCleaned:id=>col().doc(id).update({cleanedAt:firebase.firestore.Timestamp.now()}),
-    markCleanedMany:ids=>{
-      const b=_fs.batch(),now=firebase.firestore.Timestamp.now();
-      ids.forEach(id=>b.update(col().doc(id),{cleanedAt:now}));
-      return b.commit();
-    },
-  };
-})();
 
 // ── GEO UTILITIES ─────────────────────────────────────────────────────────
 function haversine(la1,ln1,la2,ln2){
@@ -163,20 +96,7 @@ function handleFirestoreSnapshot(snapshot){
 
 // ── MAP INIT ──────────────────────────────────────────────────────────────
 function initMap(){
-  if(!DEMO_MODE){
-    firebase.initializeApp(FIREBASE_CONFIG);
-    _fs=firebase.firestore();
-    firebase.auth().signInAnonymously().catch(()=>{});
-    firebase.auth().onAuthStateChanged(user=>{
-      if(user){
-        const cutoff=firebase.firestore.Timestamp.fromMillis(Date.now()-CFG.maxAgeMs);
-        _fs.collection('reports')
-          .where('timestamp','>',cutoff)
-          .where('cleanedAt','==',null)
-          .onSnapshot(handleFirestoreSnapshot);
-      }
-    });
-  }
+  initBackend();
   map=L.map('map',{center:CFG.center,zoom:CFG.zoom,maxZoom:22});
   L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
     attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
@@ -343,8 +263,8 @@ function openNewReportDialog(lat,lng){
 }
 function confirmNewReport(){
   const{lat,lng}=pendingLatLng; closeDialog();
-  if(DEMO_MODE)addMarker(db.add({latitude:lat,longitude:lng,timestamp:Date.now()}));
-  else db.add({latitude:lat,longitude:lng,timestamp:Date.now()});
+  const rec=db.add({latitude:lat,longitude:lng,timestamp:Date.now()});
+  if(rec)addMarker(rec);
 }
 function openResetNearbyDialog(report){
   closeDialog();

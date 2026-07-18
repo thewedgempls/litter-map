@@ -11,6 +11,8 @@ module.exports = [
         ...globals.browser,
         L: "readonly",
         firebase: "readonly",
+        db: "readonly",
+        initBackend: "readonly",
       },
     },
     rules: {
@@ -21,6 +23,23 @@ module.exports = [
         args: "after-used",
         ignoreRestSiblings: true,
       }],
+    },
+  },
+  {
+    files: ["backend/*.js"],
+    languageOptions: {
+      sourceType: "script",
+      globals: {
+        ...globals.browser,
+        firebase: "readonly",
+        CFG: "readonly",
+        uid: "readonly",
+        handleFirestoreSnapshot: "readonly",
+      },
+    },
+    rules: {
+      ...js.configs.recommended.rules,
+      "no-unused-vars": ["error", { vars: "local", args: "after-used", ignoreRestSiblings: true }],
     },
   },
   {
