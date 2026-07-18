@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node build.js",
-    "lint:js": "eslint litter-map.js build.js",
+    "prepare": "node gen-backend.js demo",
+    "dev": "node gen-backend.js demo && serve .",
+    "dev:emulator": "node gen-backend.js emulator && serve .",
+    "build": "node build.js live",
+    "build:demo": "node build.js demo",
+    "lint:js": "eslint litter-map.js backend/*.js build.js",
     "lint:css": "stylelint litter-map.css",
     "lint:html": "htmlhint index.html",
     "lint": "npm run lint:js && npm run lint:css && npm run lint:html"
@@ -16,6 +20,7 @@
     "globals": "^16.0.0",
     "html-minifier-terser": "^7.2.0",
     "htmlhint": "^1.0.0",
+    "serve": "^14.2.6",
     "stylelint": "^16.0.0",
     "stylelint-config-recommended": "^14.0.0",
     "terser": "^5.39.0"
