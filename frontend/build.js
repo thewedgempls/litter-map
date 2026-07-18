@@ -23,6 +23,7 @@ if (!['demo', 'emulator', 'live'].includes(target)) {
     fs.readFile(path.join(SRC, 'index.html'), 'utf8'),
     fs.readFile(path.join(SRC, 'backend', `${target}.js`), 'utf8'),
   ]);
+  const faviconSource = await fs.readFile(path.join(SRC, 'favicon.png'));
   
   // JS — mangle locals but NOT top-level names (inline onclick handlers call them by name)
   const [jsResult, backendResult] = await Promise.all([
@@ -47,6 +48,7 @@ if (!['demo', 'emulator', 'live'].includes(target)) {
     fs.writeFile(path.join(DIST, 'litter-map.css'), cssResult.styles),
     fs.writeFile(path.join(DIST, 'index.html'), htmlResult),
     fs.writeFile(path.join(DIST, 'backend.js'), backendResult.code),
+    fs.writeFile(path.join(DIST, 'favicon.png'), faviconSource),
   ]);
 
   const fmt = (n) => `${(n / 1024).toFixed(1)} kB`;
