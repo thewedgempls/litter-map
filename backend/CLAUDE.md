@@ -61,4 +61,4 @@ npm run logs      # tail Cloud Functions logs
 
 `.github/workflows/deploy-backend.yml` runs `firebase deploy` on every push to `main` that touches `backend/**`, and can be triggered manually from the Actions tab.
 
-Authentication uses Workload Identity Federation (OIDC) — no service account key is stored anywhere. The job runs inside the `google-cloud` GitHub environment, which holds two repository variables: `WIF_PROVIDER` (the WIF provider resource name) and `FIREBASE_DEPLOYER_SA` (`firebase-deployer@litter-map-69921.iam.gserviceaccount.com`). See `backend/README.md` for the full GCloud resource architecture.
+Authentication uses Workload Identity Federation (OIDC) — no service account key is stored anywhere. The job runs inside the `google-cloud` GitHub environment, which holds two repository variables: `WIF_PROVIDER` (the WIF provider resource name) and `FIREBASE_DEPLOYER_SA` (`firebase-deployer@litter-map-69921.iam.gserviceaccount.com`). See `backend/README.md` for the full GCloud resource architecture, including the one-time Eventarc/Pub-Sub IAM bindings a project owner must grant before the first Cloud Functions v2 deploy.
