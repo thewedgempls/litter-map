@@ -86,6 +86,34 @@ A dedicated service account (`firebase-deployer@litter-map-69921.iam.gserviceacc
 | `roles/iam.serviceAccountUser` | Cloud Functions v2 must act as the Compute/App Engine runtime service account during deploy |
 | `roles/artifactregistry.writer` | Cloud Functions v2 pushes container images to Artifact Registry |
 
+##### Eventarc / Pub/Sub service agent bindings (one-time, manual)
+
+Cloud Functions v2 delivers Firestore trigger events via Eventarc, which is backed by Pub/Sub and invokes the underlying Cloud Run service. The first deploy of a v2 function on a project requires these service agents to hold IAM roles:
+
+| Member | Role | Why |
+|--------|------|-----|
+| `service-571285630878@gcp-sa-pubsub.iam.gserviceaccount.com` | `roles/iam.serviceAccountTokenCreator` | Lets the Pub/Sub service agent mint tokens to invoke the Eventarc trigger |
+| `571285630878-compute@developer.gserviceaccount.com` | `roles/run.invoker` | Lets the default compute service account invoke the Cloud Run service backing the function |
+| `571285630878-compute@developer.gserviceaccount.com` | `roles/eventarc.eventReceiver` | Lets the default compute service account receive Eventarc events |
+
+The Firebase CLI normally creates these bindings automatically on first deploy, but doing so requires `resourcemanager.projects.setIamPolicy` on the project — a permission `firebase-deployer` deliberately does not hold (see roles above). Without it, deploy fails with `Failed to verify the project has the correct IAM bindings for a successful deployment.` An owner/editor must grant the bindings once, manually:
+
+```bash
+gcloud projects add-iam-policy-binding litter-map-69921 \
+  --member=serviceAccount:service-571285630878@gcp-sa-pubsub.iam.gserviceaccount.com \
+  --role=roles/iam.serviceAccountTokenCreator
+
+gcloud projects add-iam-policy-binding litter-map-69921 \
+  --member=serviceAccount:571285630878-compute@developer.gserviceaccount.com \
+  --role=roles/run.invoker
+
+gcloud projects add-iam-policy-binding litter-map-69921 \
+  --member=serviceAccount:571285630878-compute@developer.gserviceaccount.com \
+  --role=roles/eventarc.eventReceiver
+```
+
+These bindings persist on the project once granted; they do not need to be repeated for future deploys unless a new function introduces a trigger type that needs a different service agent.
+
 ##### WIF → service account binding
 
 The Workload Identity Pool principal for this repository is granted `roles/iam.workloadIdentityUser` on the service account:
